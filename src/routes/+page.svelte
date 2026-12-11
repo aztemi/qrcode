@@ -49,7 +49,8 @@
     MessageSquare,
     Upload,
     User,
-    RefreshCw
+    RefreshCw,
+    Star
   } from '@lucide/svelte';
 
   import QRCode from 'qrcode';
@@ -67,6 +68,7 @@
     timestamp: number;
     dataUrl?: string;
     hidden?: boolean;
+    favorite?: boolean;
   };
 
   type Settings = {
@@ -154,7 +156,11 @@
     const savedHistory = localStorage.getItem('qr_history');
     if (savedHistory) {
       try {
-        history = JSON.parse(savedHistory).map((item: HistoryItem) => ({ ...item, hidden: item.hidden ?? false }));
+        history = JSON.parse(savedHistory).map((item: HistoryItem) => ({
+          ...item,
+          hidden: item.hidden ?? false,
+          favorite: item.favorite ?? false
+        }));
       } catch {}
     }
 
@@ -194,6 +200,11 @@
 
   function toggleHistoryVisibility(id: string) {
     history = history.map(item => (item.id === id ? { ...item, hidden: !item.hidden } : item));
+    saveHistory();
+  }
+
+  function toggleHistoryFavorite(id: string) {
+    history = history.map(item => (item.id === id ? { ...item, favorite: !item.favorite } : item));
     saveHistory();
   }
 
@@ -1155,7 +1166,7 @@
           {:else}
             <ScrollArea class="h-[calc(100vh-200px)] min-h-[300px]">
               <div class="space-y-3">
-                {#each history as item (item.id)}
+                {#each [...history].sort((a, b) => Number(b.favorite) - Number(a.favorite)) as item (item.id)}
                   <Card class="hover:shadow-md transition-shadow">
                     <CardContent class="p-4">
                       <div class="flex items-start gap-3">
@@ -1207,6 +1218,15 @@
                           <p class="mt-2 text-sm break-all font-mono text-foreground/80">{item.hidden ? '****' : item.content}</p>
 
                           <div class="flex items-center gap-2 mt-3">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onclick={() => toggleHistoryFavorite(item.id)}
+                              aria-label={item.favorite ? 'Unpin favorite' : 'Pin to favorites'}
+                            >
+                              <Star class={cn('h-4 w-4', item.favorite && 'fill-current text-yellow-500')} />
+                              <span class="sr-only">{item.favorite ? 'Unpin favorite' : 'Pin to favorites'}</span>
+                            </Button>
                             <Button
                               variant="ghost"
                               size="icon"
