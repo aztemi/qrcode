@@ -622,11 +622,13 @@
   }
 
   function clearHistory() {
+    if (!window.confirm('Delete all history entries? This cannot be undone.')) return;
     history = [];
     saveHistory();
   }
 
   function deleteHistoryItem(id: string) {
+    if (!window.confirm('Delete this history entry? This cannot be undone.')) return;
     history = history.filter(h => h.id !== id);
     saveHistory();
   }
@@ -1244,7 +1246,7 @@
                                 <span class="sr-only">View QR</span>
                               </Button>
                             {/if}
-                            <Button variant="ghost" size="icon" onclick={() => deleteHistoryItem(item.id)}>
+                            <Button variant="ghost" size="icon" class="ml-auto" onclick={() => deleteHistoryItem(item.id)}>
                               <Trash2 class="h-4 w-4 text-destructive" />
                               <span class="sr-only">Delete</span>
                             </Button>
