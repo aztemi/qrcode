@@ -45,6 +45,7 @@
     ImageUp,
     FileText,
     Eye,
+    EyeOff,
     MessageSquare,
     Upload,
     User,
@@ -65,6 +66,7 @@
     qrType?: QRType;
     timestamp: number;
     dataUrl?: string;
+    hidden?: boolean;
   };
 
   type Settings = {
@@ -152,7 +154,7 @@
     const savedHistory = localStorage.getItem('qr_history');
     if (savedHistory) {
       try {
-        history = JSON.parse(savedHistory);
+        history = JSON.parse(savedHistory).map((item: HistoryItem) => ({ ...item, hidden: item.hidden ?? false }));
       } catch {}
     }
 
@@ -186,8 +188,13 @@
   }
 
   function saveHistory() {
-    if (!browser || !settings.showHistory) return;
+    if (!browser) return;
     localStorage.setItem('qr_history', JSON.stringify(history.slice(0, 100)));
+  }
+
+  function toggleHistoryVisibility(id: string) {
+    history = history.map(item => (item.id === id ? { ...item, hidden: !item.hidden } : item));
+    saveHistory();
   }
 
   async function getCameras() {
@@ -1195,10 +1202,28 @@
                             <span class="text-xs text-muted-foreground ml-auto">{formatTimestamp(item.timestamp)}</span>
                           </div>
 
-                          <p class="mt-2 text-sm break-all font-mono text-foreground/80">{item.content}</p>
+                          <p class="mt-2 text-sm break-all font-mono text-foreground/80">{item.hidden ? '****' : item.content}</p>
 
                           <div class="flex items-center gap-2 mt-3">
-                            <Button variant="ghost" size="icon" onclick={() => copyToClipboard(item.content, `history-${item.id}`)}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onclick={() => toggleHistoryVisibility(item.id)}
+                              aria-label={item.hidden ? 'Show history entry' : 'Hide history entry'}
+                            >
+                              {#if item.hidden}
+                                <Eye class="h-4 w-4" />
+                              {:else}
+                                <EyeOff class="h-4 w-4" />
+                              {/if}
+                              <span class="sr-only">{item.hidden ? 'Show' : 'Hide'} entry</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={item.hidden}
+                              onclick={() => copyToClipboard(item.content, `history-${item.id}`)}
+                            >
                               {#if copiedId === `history-${item.id}`}
                                 <Check class="h-4 w-4 text-green-600" />
                               {:else}
@@ -1206,7 +1231,7 @@
                               {/if}
                               <span class="sr-only">Copy</span>
                             </Button>
-                            {#if item.dataUrl}
+                            {#if item.dataUrl && !item.hidden}
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -1215,7 +1240,7 @@
                                   showQrDialog = true;
                                 }}
                               >
-                                <Eye class="h-4 w-4" />
+                                <QrCode class="h-4 w-4" />
                                 <span class="sr-only">View QR</span>
                               </Button>
                             {/if}
