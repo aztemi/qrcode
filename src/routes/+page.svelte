@@ -13,7 +13,6 @@
   import { Separator } from '$lib/components/ui/separator';
   import { Badge } from '$lib/components/ui/badge';
   import { Switch } from '$lib/components/ui/switch';
-  import { ScrollArea } from '$lib/components/ui/scroll-area';
   import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '$lib/components/ui/dialog';
 
   import { installState, promptInstall } from '$lib/pwa/install.svelte';
@@ -80,6 +79,8 @@
 
   // State
   let activeTab = $state<Tab>('scan');
+  let mainEl: HTMLElement | null = $state(null);
+  const tabScrollPositions: Record<Tab, number> = { scan: 0, create: 0, history: 0, settings: 0 };
   let settings = $state<Settings>({
     theme: 'system',
     showHistory: true,
@@ -196,6 +197,15 @@
   function saveHistory() {
     if (!browser) return;
     localStorage.setItem('qr_history', JSON.stringify(history.slice(0, 100)));
+  }
+
+  function switchTab(tab: Tab) {
+    if (tab === activeTab) return;
+    tabScrollPositions[activeTab] = mainEl?.scrollTop ?? 0;
+    activeTab = tab;
+    void tick().then(() => {
+      if (activeTab === tab && mainEl) mainEl.scrollTop = tabScrollPositions[tab];
+    });
   }
 
   function toggleHistoryVisibility(id: string) {
@@ -679,7 +689,7 @@
             'relative flex items-center gap-2 px-6 py-2 text-sm font-medium transition-colors',
             activeTab === 'scan' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
           )}
-          onclick={() => (activeTab = 'scan')}
+          onclick={() => switchTab('scan')}
         >
           <Camera class="h-4 w-4" />
           <span>Scan</span>
@@ -692,7 +702,7 @@
             'relative flex items-center gap-2 px-6 py-2 text-sm font-medium transition-colors',
             activeTab === 'create' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
           )}
-          onclick={() => (activeTab = 'create')}
+          onclick={() => switchTab('create')}
         >
           <QrCode class="h-4 w-4" />
           <span>Create</span>
@@ -705,7 +715,7 @@
             'relative flex items-center gap-2 px-6 py-2 text-sm font-medium transition-colors',
             activeTab === 'history' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
           )}
-          onclick={() => (activeTab = 'history')}
+          onclick={() => switchTab('history')}
         >
           <History class="h-4 w-4" />
           <span>History</span>
@@ -718,7 +728,7 @@
             'relative flex items-center gap-2 px-6 py-2 text-sm font-medium transition-colors',
             activeTab === 'settings' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
           )}
-          onclick={() => (activeTab = 'settings')}
+          onclick={() => switchTab('settings')}
         >
           <Settings class="h-4 w-4" />
           <span>Settings</span>
@@ -731,7 +741,7 @@
   </div>
 
   <!-- Tab Content -->
-  <main class="flex-1 min-h-0 overflow-y-auto p-4 lg:p-6 pb-25 md:pb-6">
+  <main bind:this={mainEl} class="flex-1 min-h-0 overflow-y-auto p-4 lg:p-6 pb-25 md:pb-6">
     <div class="mx-auto max-w-[1000px]">
       <!-- SCAN TAB -->
       {#if activeTab === 'scan'}
@@ -848,7 +858,7 @@
                         variant="outline"
                         size="sm"
                         onclick={() => {
-                          activeTab = 'history';
+                          switchTab('history');
                           scanResult = null;
                         }}
                       >
@@ -1164,8 +1174,7 @@
               </CardContent>
             </Card>
           {:else}
-            <ScrollArea class="h-[calc(100vh-200px)] min-h-[300px]">
-              <div class="space-y-3">
+            <div class="space-y-3">
                 {#each [...history].sort((a, b) => Number(b.favorite) - Number(a.favorite)) as item (item.id)}
                   <Card class="hover:shadow-md transition-shadow">
                     <CardContent class="p-4">
@@ -1276,8 +1285,7 @@
                     </CardContent>
                   </Card>
                 {/each}
-              </div>
-            </ScrollArea>
+            </div>
           {/if}
         </div>
         <!-- SETTINGS TAB -->
@@ -1500,7 +1508,7 @@
           'relative flex flex-col items-center justify-center gap-1 text-xs font-medium flex-1 transition-colors',
           activeTab === 'scan' ? 'text-primary' : 'text-muted-foreground'
         )}
-        onclick={() => (activeTab = 'scan')}
+        onclick={() => switchTab('scan')}
       >
         <Camera class="h-5 w-5" />
         <span>Scan</span>
@@ -1513,7 +1521,7 @@
           'relative flex flex-col items-center justify-center gap-1 text-xs font-medium flex-1 transition-colors',
           activeTab === 'create' ? 'text-primary' : 'text-muted-foreground'
         )}
-        onclick={() => (activeTab = 'create')}
+        onclick={() => switchTab('create')}
       >
         <QrCode class="h-5 w-5" />
         <span>Create</span>
@@ -1526,7 +1534,7 @@
           'relative flex flex-col items-center justify-center gap-1 text-xs font-medium flex-1 transition-colors',
           activeTab === 'history' ? 'text-primary' : 'text-muted-foreground'
         )}
-        onclick={() => (activeTab = 'history')}
+        onclick={() => switchTab('history')}
       >
         <History class="h-5 w-5" />
         <span>History</span>
@@ -1539,7 +1547,7 @@
           'relative flex flex-col items-center justify-center gap-1 text-xs font-medium flex-1 transition-colors',
           activeTab === 'settings' ? 'text-primary' : 'text-muted-foreground'
         )}
-        onclick={() => (activeTab = 'settings')}
+        onclick={() => switchTab('settings')}
       >
         <Settings class="h-5 w-5" />
         <span>Settings</span>
